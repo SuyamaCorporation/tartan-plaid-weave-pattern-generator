@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>タータン チェック 織り柄 パターンジェネレーター</title>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gradient-to-br from-emerald-50 to-teal-50 min-h-screen p-4">
+<div class="max-w-4xl mx-auto">
+  <h1 class="text-3xl font-bold text-center text-emerald-800 mb-1">🏴󠁧󠁢󠁳󠁣󠁴󠁿 タータン パターンジェネレーター</h1>
+  <p class="text-center text-gray-500 mb-4 text-sm">糸色と幅を設定してオリジナルのタータン柄を生成</p>
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+    <!-- Controls -->
+    <div class="lg:col-span-1 space-y-3">
+
+      <!-- Presets -->
+      <div class="bg-white rounded-xl p-3 shadow-sm">
+        <h3 class="font-semibold text-gray-700 mb-2 text-sm">プリセット</h3>
+        <div class="space-y-1" role="group" aria-label="プリセット選択">
+          <button onclick="loadPreset(0)" class="w-full py-1.5 px-3 bg-emerald-600 text-white rounded-lg text-xs font-medium hover:bg-emerald-700 transition" aria-label="Highland Classic">Highland Classic</button>
+          <button onclick="loadPreset(1)" class="w-full py-1.5 px-3 bg-blue-500 text-white rounded-lg text-xs font-medium hover:bg-blue-600 transition" aria-label="Ocean Breeze">Ocean Breeze</button>
+          <button onclick="loadPreset(2)" class="w-full py-1.5 px-3 bg-green-700 text-white rounded-lg text-xs font-medium hover:bg-green-800 transition" aria-label="Forest Path">Forest Path</button>
+          <button onclick="loadPreset(3)" class="w-full py-1.5 px-3 bg-red-700 text-white rounded-lg text-xs font-medium hover:bg-red-800 transition" aria-label="Royal Cardinal">Royal Cardinal</button>
+          <button onclick="loadPreset(4)" class="w-full py-1.5 px-3 bg-yellow-600 text-white rounded-lg text-xs font-medium hover:bg-yellow-700 transition" aria-label="Golden Harvest">Golden Harvest</button>
+        </div>
+      </div>
+
+      <!-- Thread Colors -->
+      <div class="bg-white rounded-xl p-3 shadow-sm">
+        <div class="flex justify-between items-center mb-2">
+          <h3 class="font-semibold text-gray-700 text-sm">糸色設定（最大8色）</h3>
+          <button onclick="addThread()" id="btn-add-thread" class="text-xs text-emerald-600 hover:text-emerald-800 font-medium">＋追加</button>
+        </div>
+        <div id="thread-list" class="space-y-2"></div>
+      </div>
+
+      <!-- Pivot -->
+      <div class="bg-white rounded-xl p-3 shadow-sm">
+        <div class="flex justify-between items-center mb-2">
+          <h3 class="font-semibold text-gray-700 text-sm">ピボット設定</h3>
+          <label class="flex items-center gap-1 cursor-pointer">
+            <input type="checkbox" id="pivot-enabled" checked onchange="draw()" class="rounded">
+            <span class="text-xs text-gray-600">有効</span>
+          </label>
+        </div>
+        <p class="text-xs text-gray-400">ピボットを有効にすると糸パターンが折り返し（鏡像）反復されます</p>
+      </div>
+
+      <!-- Scale -->
+      <div class="bg-white rounded-xl p-3 shadow-sm">
+        <label class="block font-semibold text-gray-700 text-sm mb-2">縮尺: <span id="scale-val">4</span>x</label>
+        <input type="range" id="scale-slider" min="1" max="12" value="4" oninput="document.getElementById('scale-val').textContent=this.value;draw()" class="w-full accent-emerald-600" aria-label="縮尺スライダー">
+      </div>
+
+      <!-- Export -->
+      <div class="flex gap-2">
+        <button onclick="exportSVG()" class="flex-1 py-2 bg-emerald-600 text-white rounded-lg text-sm font-medium hover:bg-emerald-700 transition">SVG</button>
+        <button onclick="exportPNG()" class="flex-1 py-2 bg-teal-600 text-white rounded-lg text-sm font-medium hover:bg-teal-700 transition">PNG</button>
+      </div>
+    </div>
+
+    <!-- Canvas -->
+    <div class="lg:col-span-2">
+      <div class="bg-white rounded-xl shadow-sm p-2 overflow-hidden">
+        <canvas id="tartan-canvas" width="512" height="512" class="w-full rounded-lg" role="img" aria-label="タータンパターンプレビュー"></canvas>
+      </div>
+      <div class="mt-2 text-xs text-gray-400 text-center">クリックで拡大プレビュー</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const PRESETS = [
+  {name:'Highland Classic', threads:[
+    {color:'#1a472a',width:4},{color:'#ffffff',width:1},{color:'#1a472a',width:4},
+    {color:'#c8102e',width:1},{color:'#1a472a',width:4},{color:'#f5e642',width:1},{color:'#1a472a',width:4},
+  ]},
+  {name:'Ocean Breeze', threads:[
+    {color:'#003087',width:4},{color:'#87CEEB',width:2},{color:'#ffffff',width:1},
+    {color:'#87CEEB',width:2},{color:'#003087',width:4},{color:'#00a86b',width:1},
+  ]},
+  {name:'Forest Path', threads:[
+    {color:'#2d5016',width:6},{color:'#5c3d11',width:1},{color:'#2d5016',width:3},
+    {color:'#8b7355',width:2},{color:'#2d5016',width:3},{color:'#5c3d11',width:1},
+  ]},
+  {name:'Royal Cardinal', threads:[
+    {color:'#9b2335',width:4},{color:'#1a1a2e',width:2},{color:'#9b2335',width:2},
+    {color:'#f5c518',width:1},{color:'#9b2335',width:2},{color:'#1a1a2e',width:2},{color:'#9b2335',width:4},
+  ]},
+  {name:'Golden Harvest', threads:[
+    {color:'#b8860b',width:4},{color:'#8b4513',width:2},{color:'#daa520',width:3},
+    {color:'#ffffff',width:1},{color:'#daa520',width:3},{color:'#8b4513',width:2},
+  ]},
+];
+
+let threads = JSON.parse(JSON.stringify(PRESETS[0].threads));
+
+function loadPreset(i) {
+  threads = JSON.parse(JSON.stringify(PRESETS[i].threads));
+  renderThreadList();
+  draw();
+}
+
+function renderThreadList() {
+  const div = document.getElementById('thread-list');
+  div.innerHTML = '';
+  threads.forEach((t, i) => {
+    div.innerHTML += `<div class="flex items-center gap-2">
+      <input type="color" value="${t.color}" onchange="threads[${i}].color=this.value;draw()" class="w-8 h-8 rounded cursor-pointer border-0 p-0" aria-label="糸色${i+1}">
+      <input type="range" min="1" max="12" value="${t.width}" oninput="threads[${i}].width=+this.value;updateWidthLabel(${i},this.value);draw()" class="flex-1 accent-emerald-600 h-1" aria-label="糸幅${i+1}">
+      <span id="w-${i}" class="text-xs text-gray-500 w-4 text-right">${t.width}</span>
+      ${threads.length > 2 ? `<button onclick="removeThread(${i})" class="text-red-400 hover:text-red-600 text-sm" aria-label="削除">✕</button>` : '<div class="w-4"></div>'}
+    </div>`;
+  });
+  document.getElementById('btn-add-thread').style.display = threads.length >= 8 ? 'none' : '';
+}
+
+function updateWidthLabel(i, v) { const el = document.getElementById('w-'+i); if(el) el.textContent = v; }
+function addThread() { if(threads.length >= 8) return; threads.push({color:'#888888',width:2}); renderThreadList(); draw(); }
+function removeThread(i) { if(threads.length <= 2) return; threads.splice(i,1); renderThreadList(); draw(); }
+
+function buildSett(pivot) {
+  // Expand sett to pixel array
+  const sett = [];
+  if (pivot) {
+    threads.forEach(t => { for(let i=0;i<t.width;i++) sett.push(t.color); });
+    // Mirror (exclude last)
+    for (let i = threads.length - 2; i >= 0; i--) {
+      for(let j=0;j<threads[i].width;j++) sett.push(threads[i].color);
+    }
+  } else {
+    threads.forEach(t => { for(let i=0;i<t.width;i++) sett.push(t.color); });
+  }
+  return sett;
+}
+
+function hexToRgb(hex) {
+  const r = parseInt(hex.slice(1,3),16);
+  const g = parseInt(hex.slice(3,5),16);
+  const b = parseInt(hex.slice(5,7),16);
+  return [r,g,b];
+}
+
+function blendColors(c1, c2, t=0.5) {
+  const [r1,g1,b1] = hexToRgb(c1);
+  const [r2,g2,b2] = hexToRgb(c2);
+  return `rgb(${Math.round(r1*(1-t)+r2*t)},${Math.round(g1*(1-t)+g2*t)},${Math.round(b1*(1-t)+b2*t)})`;
+}
+
+function draw() {
+  const canvas = document.getElementById('tartan-canvas');
+  const ctx = canvas.getContext('2d');
+  const scale = parseInt(document.getElementById('scale-slider').value) || 4;
+  const pivot = document.getElementById('pivot-enabled').checked;
+
+  const sett = buildSett(pivot);
+  if (sett.length === 0) return;
+
+  const W = canvas.width;
+  const H = canvas.height;
+  ctx.clearRect(0,0,W,H);
+
+  // Draw warp (vertical stripes)
+  for (let x = 0; x < W; x++) {
+    const colorIdx = Math.floor(x / scale) % sett.length;
+    ctx.fillStyle = sett[colorIdx];
+    ctx.fillRect(x, 0, 1, H);
+  }
+
+  // Draw weft (horizontal stripes with transparency to simulate weave)
+  for (let y = 0; y < H; y++) {
+    const colorIdx = Math.floor(y / scale) % sett.length;
+    // Weave pattern: alternate every half-scale pixel
+    const warpIdx = Math.floor(y / scale) % 2;
+    for (let x = 0; x < W; x++) {
+      const xColorIdx = Math.floor(x / scale) % sett.length;
+      // Check if this is a weft-over or warp-over position
+      const weftOver = ((Math.floor(x / scale) + Math.floor(y / scale)) % 2 === 0);
+      if (weftOver) {
+        ctx.fillStyle = sett[colorIdx] + 'CC'; // semi-transparent weft
+        ctx.fillRect(x, y, 1, 1);
+      }
+    }
+  }
+
+  // Add subtle grid lines for realism
+  ctx.globalAlpha = 0.05;
+  ctx.fillStyle = '#000';
+  for (let x = 0; x < W; x += scale) { ctx.fillRect(x, 0, 1, H); }
+  for (let y = 0; y < H; y += scale) { ctx.fillRect(0, y, W, 1); }
+  ctx.globalAlpha = 1;
+}
+
+function exportSVG() {
+  const scale = parseInt(document.getElementById('scale-slider').value)||4;
+  const pivot = document.getElementById('pivot-enabled').checked;
+  const sett = buildSett(pivot);
+  if (!sett.length) return;
+
+  const size = sett.length * scale;
+  let rects = '';
+  // Vertical stripes
+  for (let i=0;i<sett.length;i++) {
+    rects += `<rect x="${i*scale}" y="0" width="${scale}" height="${size}" fill="${sett[i]}" opacity="1"/>`;
+  }
+  // Horizontal weft
+  for (let i=0;i<sett.length;i++) {
+    for (let j=0;j<sett.length;j++) {
+      if ((i+j)%2===0) {
+        rects += `<rect x="${j*scale}" y="${i*scale}" width="${scale}" height="${scale}" fill="${sett[i]}" opacity="0.8"/>`;
+      }
+    }
+  }
+  const svg = `<?xml version="1.0" encoding="UTF-8"?>
+<svg width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg">
+<defs><pattern id="p" x="0" y="0" width="${size}" height="${size}" patternUnits="userSpaceOnUse">
+${rects}
+</pattern></defs>
+<rect width="${size}" height="${size}" fill="url(#p)"/>
+</svg>`;
+  const blob = new Blob([svg], {type:'image/svg+xml'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'tartan.svg';
+  a.click();
+}
+
+function exportPNG() {
+  const canvas = document.getElementById('tartan-canvas');
+  const a = document.createElement('a');
+  a.href = canvas.toDataURL('image/png');
+  a.download = 'tartan.png';
+  a.click();
+}
+
+document.getElementById('tartan-canvas').addEventListener('click', () => {
+  const canvas = document.getElementById('tartan-canvas');
+  const win = window.open('');
+  win.document.write(`<img src="${canvas.toDataURL()}" style="max-width:100%;image-rendering:pixelated">`);
+});
+
+renderThreadList();
+draw();
+</script>
+</body>
+</html>
